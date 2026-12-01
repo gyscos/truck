@@ -2537,7 +2537,13 @@ impl EdgeCurve {
                 Curve3D::PCurve(truck::PCurve::new(Box::new(curve2d), Box::new(surface)))
             }
             CurveAny::SurfaceCurve(c) => {
-                if p.near(&q) {
+                // The 3D curve is preferred over the master representation: a pcurve is
+                // trimmed by projecting the edge vertices onto its surface, which cannot tell
+                // apart the parameters of a periodic surface's seam (u = 0 or 2π on a
+                // cylinder), so an edge ending on the seam could run over the wrong half.
+                let has_3d_curve =
+                    !matches!(c.curve_3d, CurveAny::Pcurve(_) | CurveAny::SurfaceCurve(_));
+                if p.near(&q) || has_3d_curve {
                     return Self::sub_parse_curve3d(&c.curve_3d, p, q, same_sense);
                 }
                 use PreferredSurfaceCurveRepresentation::*;

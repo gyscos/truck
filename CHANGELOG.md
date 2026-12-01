@@ -4,6 +4,7 @@ The version is of the bottom crate `truck-rendimpl`.
 
 ## Unreleased
 
+- Read the 3D curve of a STEP `SURFACE_CURVE` rather than its pcurve, which could cover the wrong half of a circle ending on a seam.
 - Upgrade `cargo-doc`.
 - Fix some bugs reported on GitHub.
 - Remove `compression` feature from `vtkio`.
