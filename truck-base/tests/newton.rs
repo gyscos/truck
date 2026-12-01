@@ -39,3 +39,13 @@ fn test_newton2(
         Err(log) => prop_assert!(log.degenerate(), "{log}"),
     }
 }
+
+#[test]
+fn root_with_singular_jacobian() {
+    // x^2 has a double root at 0, where its derivative vanishes.
+    let function = |x: f64| CalcOutput {
+        value: x * x,
+        derivation: 2.0 * x,
+    };
+    assert_eq!(solve(function, 0.0, 10).unwrap(), 0.0);
+}

@@ -60,7 +60,7 @@ pub fn solve<V, M>(
     trials: usize,
 ) -> Result<V, NewtonLog<V>>
 where
-    V: Sub<Output = V> + Copy + Tolerance,
+    V: Sub<Output = V> + Copy + Origin,
     M: Jacobian<V>,
 {
     let mut log = NewtonLog::new(cfg!(debug_assertions), trials);
@@ -68,6 +68,11 @@ where
         log.push(hint);
         let CalcOutput { value, derivation } = function(hint);
         let Some(inv) = derivation.invert() else {
+            // A root where the jacobian is singular, such as the apex of a surface whose
+            // boundary collapses to a point, is still a root.
+            if value.so_small() {
+                return Ok(hint);
+            }
             log.set_degenerate(true);
             return Err(log);
         };
