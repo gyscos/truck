@@ -2418,7 +2418,7 @@ impl EdgeCurve {
     ) -> Result<Curve3D, StepConvertingError> {
         let mut curve = match curve {
             CurveAny::Line(_) => Curve3D::Line(Line(p, q)),
-            CurveAny::BoundedCurve(b) => b.as_ref().try_into()?,
+            CurveAny::BoundedCurve(b) => trim_to_vertices(b.as_ref().try_into()?, p, q)?,
             CurveAny::Conic(curve) => match curve.as_ref() {
                 Conic::Circle(circle) => {
                     let mat =
@@ -2577,6 +2577,35 @@ impl EdgeCurve {
         }
         Ok(curve)
     }
+}
+
+/// The part of a bounded edge curve between the edge's vertices `p` and `q`, in the curve's
+/// direction.
+///
+/// An edge may use only part of its curve, such as a line drawn longer than the edge. A curve
+/// that already starts at `p` and ends at `q`, or that is closed, is kept whole.
+fn trim_to_vertices(curve: Curve3D, p: Point3, q: Point3) -> Result<Curve3D, StepConvertingError> {
+    let (start, end) = curve.range_tuple();
+    if p.near(&q) || (curve.subs(start).near(&p) && curve.subs(end).near(&q)) {
+        return Ok(curve);
+    }
+    let parameter = |point: Point3| {
+        curve
+            .search_nearest_parameter(point, None, 100)
+            .ok_or_else(|| format!("the edge vertex {point:?} is not on its curve"))
+    };
+    let (u, v) = (parameter(p)?, parameter(q)?);
+    if u >= v {
+        return Err(format!("the edge vertices are out of order on its curve: {u} >= {v}").into());
+    }
+    let mut curve = curve;
+    if v < end - TOLERANCE {
+        curve.cut(v);
+    }
+    if u > start + TOLERANCE {
+        curve = curve.cut(u);
+    }
+    Ok(curve)
 }
 
 /// `oriented_edge`
